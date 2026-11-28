@@ -6,7 +6,7 @@
  *   - Gerencia sessão contínua com fila ordenada de iscas (`FISHING_BAIT`), consumindo 1 unidade a cada ciclo `T` e avançando para a próxima quando acabar.
  *   - Executa sorteio Rank-First com redistribuição automática entre ranks que possuem peixes cadastrados (`FISH`), aplicando bônus de fisgada e raridade da isca ativa.
  * @rules Segue estritamente AGENTS.md (Cláusula 0 servidor autoritativo, Regra #1 JSDoc, Regra #7 < 1.000 linhas).
- * @dependencies @prisma/client, @etheria/database (I18nCache), @etheria/shared (MapPolygonMesh), ./CharacterInventoryService.js, ./AdminFishingRodsController.js, ./AssetMirrorService.js, ./CharacterActivityStateService.js, ./MapPresenceService.js
+ * @dependencies @prisma/client, @etheria/database (I18nCache), @etheria/shared (MapPolygonMesh), ./CharacterInventoryService.js, ./AdminFishingRodsController.js, ./AssetMirrorService.js, ./CharacterActivityStateService.js, ./MapPresenceService.js, ./MapRuntimeCacheService.js
  */
 
 import type { PrismaClient } from '@prisma/client';
@@ -22,6 +22,7 @@ import {
 import { AssetMirrorService } from './AssetMirrorService.js';
 import { CharacterActivityStateService } from './CharacterActivityStateService.js';
 import { MapPresenceService } from './MapPresenceService.js';
+import { MapRuntimeCacheService } from './MapRuntimeCacheService.js';
 
 export const FISHING_PROXIMITY_PX = 96;
 export const FISHING_SERVER_PROXIMITY_TOLERANCE_PX = 128;
@@ -277,7 +278,10 @@ export class FishingService {
       prisma.itemTemplate.count({ where: { itemCategory: 'FISH', isActive: true } }),
     ]);
     if (!pc) throw new Error('Personagem não encontrado.');
-    if ((pc as any).isFlying) {
+    const liveState = MapRuntimeCacheService.getCachedCharacterState(safeCharId);
+    const sameLiveMap = Boolean(liveState && liveState.currentMapId === (pc.currentMapId ?? 1));
+    const effectiveFlying = sameLiveMap ? liveState!.isFlying : Boolean((pc as any).isFlying);
+    if (effectiveFlying) {
       throw new Error('Você precisa pousar sua montaria no chão antes de pescar.');
     }
     if (fishCount <= 0) {
@@ -300,12 +304,15 @@ export class FishingService {
     });
     const fishingMesh = new MapPolygonMesh(((map as any)?.fishingMeshJson as MapPolygon[]) || []);
 
-    // Verifica coordenada enviada dentro de janela plausível do sync para evitar rejeição por latência de 1s
-    let checkX = Number(pc.posX);
-    let checkY = Number(pc.posY);
+    const authX = sameLiveMap ? Number(liveState!.posX) : Number(pc.posX);
+    const authY = sameLiveMap ? Number(liveState!.posY) : Number(pc.posY);
+
+    // Verifica coordenada enviada dentro de janela plausível do sync (RAM ou banco) para evitar rejeição por latência
+    let checkX = authX;
+    let checkY = authY;
     if (Number.isFinite(Number(dto.posX)) && Number.isFinite(Number(dto.posY))) {
-      const drift = Math.hypot(Number(dto.posX) - pc.posX, Number(dto.posY) - pc.posY);
-      if (drift <= 240) {
+      const drift = Math.hypot(Number(dto.posX) - authX, Number(dto.posY) - authY);
+      if (drift <= 280) {
         checkX = Number(dto.posX);
         checkY = Number(dto.posY);
       }
@@ -416,7 +423,11 @@ export class FishingService {
         }),
       ]);
 
-      if (!pc || pc.currentMapId !== session.mapId || (pc as any).isFlying) {
+      const liveState = MapRuntimeCacheService.getCachedCharacterState(safeCharId);
+      const effectiveMapId = liveState ? liveState.currentMapId : pc?.currentMapId;
+      const effectiveFlying = liveState ? liveState.isFlying : Boolean((pc as any)?.isFlying);
+
+      if (!pc || effectiveMapId !== session.mapId || effectiveFlying) {
         this.stopSession(safeCharId);
         return { ok: true, active: false, stoppedReason: 'STATE_CHANGED' };
       }

@@ -27,6 +27,17 @@ class PlayFishingController {
     this.tickPending = false;
     this.floatingTexts = []; // [{ text, color, startedAt, x, y }]
     this.rodIconImgCache = new Map();
+    this.lastFishPoolCount = 0;
+  }
+
+  setElementDisplay(el, value) {
+    if (!el || !el.style) return;
+    if (typeof el.style.removeProperty === 'function' && typeof el.style.setProperty === 'function') {
+      el.style.removeProperty('display');
+      el.style.setProperty('display', value, '');
+    } else {
+      el.style.display = value;
+    }
   }
 
   static get BAIT_ORDER_STORAGE_KEY() {
@@ -137,12 +148,12 @@ class PlayFishingController {
     const bar = document.getElementById('hudFishingStatusBar');
     if (btn) {
       btn.dataset.fishingEditorPreview = this.hudEditorPreview ? 'true' : 'false';
-      if (this.hudEditorPreview) btn.style.display = 'flex';
+      if (this.hudEditorPreview) this.setElementDisplay(btn, 'flex');
     }
     if (bar) {
       bar.dataset.fishingEditorPreview = this.hudEditorPreview ? 'true' : 'false';
       if (this.hudEditorPreview) {
-        bar.style.display = 'flex';
+        this.setElementDisplay(bar, 'flex');
         const fill = document.getElementById('fishingStatusProgressFill');
         if (fill && !this.isFishing) fill.style.width = '58%';
       }
@@ -154,6 +165,8 @@ class PlayFishingController {
   syncHudVisibility() {
     const btn = document.getElementById('hudFishingActionBtn');
     const bar = document.getElementById('hudFishingStatusBar');
+    const prevBtnVis = btn?.dataset?.fishingVisible;
+    const prevBarVis = bar?.dataset?.fishingVisible;
     const inCombat = this.isCombatBlocking();
     const allowPreview = Boolean(this.hudEditorPreview) && !inCombat;
 
@@ -164,17 +177,24 @@ class PlayFishingController {
       document.body?.classList?.toggle?.('is-fishing', !inCombat && Boolean(this.isFishing));
     }
 
+    let becameVisible = false;
     if (btn) {
       if (!allowPreview && btn.dataset) btn.dataset.fishingEditorPreview = 'false';
       const showBtn = allowPreview || (!inCombat && !this.isFishing && !this.client?.isFlying && Boolean(this.nearWaterPoint));
       if (btn.dataset) btn.dataset.fishingVisible = showBtn ? 'true' : 'false';
-      btn.style.display = showBtn ? 'flex' : 'none';
+      this.setElementDisplay(btn, showBtn ? 'flex' : 'none');
+      if (showBtn && prevBtnVis !== 'true') becameVisible = true;
     }
     if (bar) {
       if (!allowPreview && bar.dataset) bar.dataset.fishingEditorPreview = 'false';
       const showBar = allowPreview || (!inCombat && this.isFishing);
       if (bar.dataset) bar.dataset.fishingVisible = showBar ? 'true' : 'false';
-      bar.style.display = showBar ? 'flex' : 'none';
+      this.setElementDisplay(bar, showBar ? 'flex' : 'none');
+      if (showBar && prevBarVis !== 'true') becameVisible = true;
+    }
+
+    if (becameVisible) {
+      window.PlayUiLayoutApplier?.applyAll();
     }
   }
 
@@ -253,8 +273,9 @@ class PlayFishingController {
       }
       this.equippedRod = status.equippedRod || null;
       this.baitsInBag = status.baitsInBag || [];
+      this.lastFishPoolCount = Number(status.fishPoolCount || 0);
       this.mergeBaitsWithSavedOrder(this.baitsInBag);
-      this.renderSetupModalBody(status.fishPoolCount || 0);
+      this.renderSetupModalBody(this.lastFishPoolCount);
       const modal = document.getElementById('fishingSetupModal');
       if (modal) modal.style.display = 'flex';
       window.PlayUiLayoutApplier?.applyAll();
@@ -275,14 +296,14 @@ class PlayFishingController {
     this.orderedBaits[index] = this.orderedBaits[target];
     this.orderedBaits[target] = tmp;
     this.saveBaitOrder();
-    this.renderSetupModalBody(1);
+    this.renderSetupModalBody(this.lastFishPoolCount);
   }
 
   toggleBaitEnabled(index, checked) {
     if (!this.orderedBaits[index]) return;
     this.orderedBaits[index].enabled = Boolean(checked);
     this.saveBaitOrder();
-    this.renderSetupModalBody(1);
+    this.renderSetupModalBody(this.lastFishPoolCount);
   }
 
   formatBaitBonusText(cfg) {

@@ -269,20 +269,36 @@ class PlayUiLayoutApplier {
     if (!el || !el.style) return;
 
     // 0. Botão de Voo só pode aparecer quando houver Montaria Voadora equipada no cliente real
-    if (el.id === 'hudFlightToggleBtn' && !isStagePreview && el.dataset.mountEquipped !== 'true') {
-      el.style.setProperty('display', 'none', 'important');
-      return;
+    if (el.id === 'hudFlightToggleBtn' && !isStagePreview) {
+      if (el.dataset.mountEquipped !== 'true') {
+        el.dataset.uiLayoutContextHidden = 'true';
+        el.style.setProperty('display', 'none', 'important');
+        return;
+      }
+      if (el.dataset.uiLayoutContextHidden === 'true' || el.style.getPropertyPriority?.('display') === 'important') {
+        el.style.removeProperty('display');
+        delete el.dataset.uiLayoutContextHidden;
+        el.style.setProperty('display', 'inline-flex', '');
+      }
     }
 
     // 0.1 Controles contextuais de Pesca (ocultos em combate; fora de combate, só visíveis perto da água / pescando / no Editor Pessoal)
     if (el.id === 'hudFishingActionBtn' || el.id === 'hudFishingStatusBar') {
       const inCombat = typeof document !== 'undefined' && document.body?.classList?.contains?.('is-in-combat');
-      if (
+      const shouldHideFishing =
         inCombat ||
-        (!isStagePreview && el.dataset.fishingEditorPreview !== 'true' && el.dataset.fishingVisible !== 'true')
-      ) {
+        (!isStagePreview && el.dataset.fishingEditorPreview !== 'true' && el.dataset.fishingVisible !== 'true');
+      if (shouldHideFishing) {
+        el.dataset.uiLayoutContextHidden = 'true';
         el.style.setProperty('display', 'none', 'important');
         return;
+      }
+      if (el.dataset.uiLayoutContextHidden === 'true' || el.style.getPropertyPriority?.('display') === 'important') {
+        el.style.removeProperty('display');
+        delete el.dataset.uiLayoutContextHidden;
+      }
+      if (!isStagePreview && (el.dataset.fishingVisible === 'true' || el.dataset.fishingEditorPreview === 'true')) {
+        el.style.setProperty('display', 'flex', '');
       }
     }
 

@@ -5,6 +5,23 @@ Qualquer IA trabalhando neste repositório **DEVE** incrementar a versão e regi
 
 ---
 
+## [v0.71.1] - 2026-11-28
+### Correção do Sistema de Pesca (`!important` CSSOM, Posição Live em RAM, Presença & Toasts `/play`)
+* **Visibilidade da HUD de Pesca & CSSOM (`PlayUiLayoutApplier.js`, `PlayFishingController.js`):**
+  * Corrigido o conflito CSSOM em que `PlayUiLayoutApplier.applyConfigToElement` aplicava `display: none !important` nos botões/barras contextuais (`#hudFishingActionBtn`, `#hudFishingStatusBar`, `#hudFlightToggleBtn`), impedindo que `el.style.display = 'flex'` reexibisse o botão `🎣 Pescar` ou a barra de status ao se aproximar da água ou iniciar a pesca.
+  * Implementado `setElementDisplay` (usando `removeProperty('display')` + `setProperty('display', ..., '')`), marcação `uiLayoutContextHidden`, reaplicação automática do layout quando um controle volta a ficar visível em `syncHudVisibility()`, e preservação de `lastFishPoolCount` ao reordenar/marcar iscas.
+* **Sincronização de Posição Live em RAM vs PostgreSQL (`MapRuntimeCacheService.ts`, `FishingService.ts`):**
+  * Adicionado `MapRuntimeCacheService.getCachedCharacterState(characterId)` para expor mapa, posição (`posX`, `posY`) e `isFlying` autoritativos em RAM antes do flush periódico de 3s.
+  * `FishingService.startFishing` e `FishingService.tickFishing` agora consultam o estado em RAM como fonte primária (com tolerância `drift <= 280px`), evitando falsas rejeições de distância/voo ao caminhar até áreas de pesca.
+* **Limpeza de Combate na Presença (`DungeonService.ts`):**
+  * `DungeonService.failDungeonRunOnDeath` agora chama `MapPresenceService.setCombatStatus(characterId, false)` junto com `exitCombat`, impedindo bloqueios residuais de pesca após derrota em Dungeon.
+* **Feedback Visual & Cache-Busting (`play.js`, `index.html`):**
+  * Implementado `EtheriaPlayClient.showNotification(message, type)` (`#playToastStack`) no `/play`, ativando todos os avisos/erros/capturas de pesca e demais módulos; query params atualizados para `?v=20261128_fishfix1`.
+* **Testes (`tests/test_fishing_system.mjs`):**
+  * Adicionadas 2 suítes de regressão cobrindo CSSOM real (`!important`) e `FishingService.startFishing` com posição live em RAM; **11/11** verificações de pesca e **11/11 suítes** em `npm test` aprovadas.
+
+---
+
 ## [v0.71.0] - 2026-11-27
 ### Formação Tática de Batalha (Arena + Dungeon), Véu em Mapa Inteiro nas Dungeons & Correção de Equipes (Party)
 * **Espaçamento e Formação Tática MELEE / RANGED (`ArenaPhysicsSolver.js`, `DungeonService.ts`, `ActionCombatArena.js`):**

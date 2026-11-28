@@ -675,6 +675,7 @@ export class DungeonService {
     dungeonMapId: number
   ): Promise<void> {
     CharacterActivityStateService.exitCombat(Number(characterId));
+    MapPresenceService.setCombatStatus(Number(characterId), false);
     const today = this.getTodayDateStr();
     await (prisma as any).dungeonRun.updateMany({
       where: {

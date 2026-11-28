@@ -710,6 +710,40 @@ class EtheriaPlayClient {
       if (btn) btn.textContent = enabled ? '🔊 Ligado' : '🔇 Mudo';
     }
   }
+  showNotification(message, type = 'info') {
+    if (typeof document === 'undefined' || !message) return;
+    let stack = document.getElementById('playToastStack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'playToastStack';
+      stack.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;max-width:min(92vw,420px);';
+      document.body?.appendChild(stack);
+    }
+    const palette = {
+      success: { bg: 'rgba(6, 78, 59, 0.94)', border: '#10b981', color: '#ecfdf5' },
+      warning: { bg: 'rgba(120, 53, 15, 0.94)', border: '#f59e0b', color: '#fef3c7' },
+      danger: { bg: 'rgba(127, 29, 29, 0.95)', border: '#ef4444', color: '#fee2e2' },
+      error: { bg: 'rgba(127, 29, 29, 0.95)', border: '#ef4444', color: '#fee2e2' },
+      info: { bg: 'rgba(15, 23, 42, 0.94)', border: '#38bdf8', color: '#e0f2fe' },
+    }[type] || { bg: 'rgba(15, 23, 42, 0.94)', border: '#38bdf8', color: '#e0f2fe' };
+
+    while (stack.children && stack.children.length >= 3) {
+      stack.firstElementChild?.remove?.();
+    }
+    const toast = document.createElement('div');
+    toast.style.cssText = `background:${palette.bg};border:1.5px solid ${palette.border};color:${palette.color};padding:8px 14px;border-radius:10px;font-size:0.82rem;font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.65);opacity:0;transition:opacity 0.2s ease,transform 0.2s ease;transform:translateY(-6px);`;
+    toast.textContent = String(message);
+    stack.appendChild(toast);
+    requestAnimationFrame(() => {
+      toast.style.opacity = '1';
+      toast.style.transform = 'translateY(0)';
+    });
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(-6px)';
+      setTimeout(() => toast.remove?.(), 220);
+    }, 3400);
+  }
   renderWorld(now) {
     window.PlayWorldRenderer?.renderWorld(this, now);
   }

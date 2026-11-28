@@ -8,9 +8,9 @@
 ---
 
 ## 📌 Status Atual do Projeto
-* **Versão Atual:** `v0.71.0`
-* **Última Atualização:** `2026-11-27`
-* **Fase Atual:** **Formação Tática de Batalha, Véu Full-Map em Dungeons & Correção de Equipes (`v0.71.0`)** — Ampliado espaçamento entre equipes e unidades com vanguarda MELEE / retaguarda RANGED em Arena (`ArenaPhysicsSolver.js`, `ActionCombatArena.js`) e Dungeons abertas (`DungeonService.ts`), distribuídos esporos, bolsões abissais e raízes do Véu pelos 4 quadrantes do mapa inteiro da Dungeon com *viewport culling* (`ActionVfxRenderer.js`), e corrigidas inconsistências de resposta/campos (`ok`/`success`, `leaderCharacterId`, `currentHp`/`currentMp`, convites e `/nearby`) no módulo de Equipes (`PartyService.ts`, `PartyRouter.ts`, `PlayPartyController.js`). Builds, `typecheck` e **11/11 suítes no `npm test`** (`test_combat_veil_and_party.mjs`: **4/4**) aprovados.
+* **Versão Atual:** `v0.71.1`
+* **Última Atualização:** `2026-11-28`
+* **Fase Atual:** **Correção do Sistema de Pesca (`v0.71.1`)** — Resolvido bloqueio de exibição do botão/barra de pesca por conflito CSSOM `display: none !important` entre `PlayUiLayoutApplier.js` e `PlayFishingController.js`; integrado `FishingService.ts` com a posição/voo live em RAM de `MapRuntimeCacheService.getCachedCharacterState` (antes do flush de 3s no PostgreSQL); corrigida limpeza de `MapPresenceService.setCombatStatus(charId, false)` em `DungeonService.failDungeonRunOnDeath`; implementado `EtheriaPlayClient.showNotification` em `play.js` e cache-busting `?v=20261128_fishfix1` em `play/index.html`. Builds, `typecheck` e **11/11 suítes no `npm test`** (`test_fishing_system.mjs`: **11/11**) aprovados.
 * **Repositório Oficial:** `https://github.com/SeytaniR/etheria-campus`
 * **Fonte Bruta de Assets:** `https://github.com/SeytaniR/mcrework` (`https://seytanir.github.io/mcrework/`)
 

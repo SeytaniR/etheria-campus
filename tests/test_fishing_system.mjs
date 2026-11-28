@@ -25,6 +25,7 @@ import {
 import { CharacterActivityStateService } from '../apps/server/dist/controllers/CharacterActivityStateService.js';
 import { AssetMirrorService } from '../apps/server/dist/controllers/AssetMirrorService.js';
 import { CharacterInventoryService } from '../apps/server/dist/controllers/CharacterInventoryService.js';
+import { MapRuntimeCacheService } from '../apps/server/dist/controllers/MapRuntimeCacheService.js';
 import { I18nCache } from '../packages/database/dist/I18nCache.js';
 import { normalizeFishingRodConfig } from '../apps/server/dist/controllers/AdminFishingRodsController.js';
 import { AdminUiLayoutsController } from '../apps/server/dist/controllers/AdminUiLayoutsController.js';
@@ -464,6 +465,243 @@ await test('Pacote de Pesca v0.68.0 possui 60 PNGs RGBA 160x160 transparentes, U
     const sum = Object.values(rod.fishingRodConfig.rankWeights).reduce((acc, v) => acc + Number(v), 0);
     assert.ok(Math.abs(sum - 100) < 0.001, `${rod.code} soma de pesos = ${sum} (esperado 100)`);
   }
+});
+
+await test('Regressão v0.71.1: PlayUiLayoutApplier + PlayFishingController superam display:none !important (CSSOM real)', () => {
+  const applierCode = fs.readFileSync(path.join(repoRoot, 'apps/server/public/play/js/PlayUiLayoutApplier.js'), 'utf8');
+  const fishingCode = fs.readFileSync(path.join(repoRoot, 'apps/server/public/play/js/PlayFishingController.js'), 'utf8');
+
+  const createCssomStyle = () => {
+    const props = new Map();
+    const api = {
+      setProperty(name, value, priority = '') {
+        props.set(String(name), { value: String(value), priority: String(priority || '') });
+      },
+      removeProperty(name) {
+        const prev = props.get(String(name))?.value || '';
+        props.delete(String(name));
+        return prev;
+      },
+      getPropertyPriority(name) {
+        return props.get(String(name))?.priority || '';
+      },
+      getPropertyValue(name) {
+        return props.get(String(name))?.value || '';
+      },
+    };
+    return new Proxy(api, {
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        return props.get(String(prop))?.value || '';
+      },
+      set(_target, prop, value) {
+        const key = String(prop);
+        const cur = props.get(key);
+        // Regra CSSOM real: atribuição direta NÃO sobrescreve declaração !important
+        if (cur?.priority === 'important') return true;
+        props.set(key, { value: String(value ?? ''), priority: '' });
+        return true;
+      },
+    });
+  };
+
+  const elementsById = new Map();
+  const makeCssomEl = (initialId = '') => {
+    const el = {
+      id: initialId,
+      className: '',
+      innerHTML: '',
+      dataset: {},
+      style: createCssomStyle(),
+      children: [],
+      setAttribute() {},
+      appendChild(c) { this.children.push(c); },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    };
+    if (initialId) elementsById.set(initialId, el);
+    return el;
+  };
+  makeCssomEl('worldScreen');
+
+  const bodyClasses = new Set();
+  const sandbox = {
+    innerWidth: 1280,
+    innerHeight: 720,
+    performance,
+    requestAnimationFrame: (cb) => cb(),
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: {
+      body: {
+        children: [],
+        classList: {
+          add: (...cls) => cls.forEach((c) => bodyClasses.add(c)),
+          remove: (...cls) => cls.forEach((c) => bodyClasses.delete(c)),
+          contains: (c) => bodyClasses.has(c),
+          toggle: (c, force) => {
+            const on = force === undefined ? !bodyClasses.has(c) : Boolean(force);
+            if (on) bodyClasses.add(c);
+            else bodyClasses.delete(c);
+            return on;
+          },
+        },
+        appendChild(el) { this.children.push(el); },
+      },
+      getElementById: (id) => elementsById.get(id) || null,
+      querySelectorAll: (sel) => {
+        if (sel === '#hudFishingActionBtn') return [elementsById.get('hudFishingActionBtn')].filter(Boolean);
+        if (sel === '#hudFishingStatusBar') return [elementsById.get('hudFishingStatusBar')].filter(Boolean);
+        return [];
+      },
+      createElement: () => {
+        const base = makeCssomEl('');
+        return new Proxy(base, {
+          set(target, prop, value) {
+            target[prop] = value;
+            if (prop === 'id' && value) elementsById.set(value, target);
+            return true;
+          },
+        });
+      },
+    },
+    addEventListener() {},
+    window: null,
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(applierCode, sandbox);
+  vm.runInNewContext(fishingCode, sandbox);
+
+  const mockClient = {
+    activeChar: { id: 42 },
+    token: 'tok',
+    playerX: 150,
+    playerY: 150,
+    isFlying: false,
+    isEncounterLoading: false,
+    actionCombatArena: { isActive: false, isTransitioning: false },
+    showNotification() {},
+    api: async () => ({ ok: true }),
+    isInCombatState() { return bodyClasses.has('is-in-combat'); },
+  };
+
+  const ctrl = sandbox.PlayFishingController.init(mockClient);
+  sandbox.PlayUiLayoutApplier.init([
+    { code: 'HUD_FISHING_ACTION_BTN', category: 'EXPLORE_HUD', domSelector: '#hudFishingActionBtn', isActive: true, desktop: { visible: true } },
+    { code: 'HUD_FISHING_STATUS_BAR', category: 'EXPLORE_HUD', domSelector: '#hudFishingStatusBar', isActive: true, desktop: { visible: true } },
+  ]);
+
+  const btn = elementsById.get('hudFishingActionBtn');
+  const bar = elementsById.get('hudFishingStatusBar');
+
+  // 1) Longe da água: applier impõe display: none !important
+  assert.equal(btn.style.display, 'none');
+  assert.equal(btn.style.getPropertyPriority('display'), 'important');
+  assert.equal(bar.style.display, 'none');
+
+  // 2) Aproxima da água: botão deve aparecer mesmo após applyAll() anterior com !important
+  ctrl.nearWaterPoint = { point: { x: 165, y: 150 } };
+  ctrl.syncHudVisibility();
+  assert.equal(btn.style.display, 'flex');
+  assert.equal(btn.style.getPropertyPriority('display'), '');
+
+  // 3) Inicia pesca: barra deve aparecer e botão sumir
+  ctrl.isFishing = true;
+  ctrl.activeSession = { rodNamePtBr: 'Vara Teste', baitQueue: [] };
+  ctrl.syncHudVisibility();
+  assert.equal(bar.style.display, 'flex');
+  assert.equal(btn.style.display, 'none');
+
+  // 4) Entra em combate: oculta ambos com !important
+  bodyClasses.add('is-in-combat');
+  ctrl.onEnterCombat();
+  sandbox.PlayUiLayoutApplier.applyAll();
+  assert.equal(btn.style.display, 'none');
+  assert.equal(bar.style.display, 'none');
+
+  // 5) Sai do combate e volta perto da água: botão volta a ficar visível
+  bodyClasses.delete('is-in-combat');
+  ctrl.onExitCombat();
+  ctrl.nearWaterPoint = { point: { x: 165, y: 150 } };
+  ctrl.syncHudVisibility();
+  assert.equal(btn.style.display, 'flex');
+});
+
+await test('Regressão v0.71.1: FishingService.startFishing usa posição live em RAM do MapRuntimeCacheService', async () => {
+  CharacterActivityStateService.clearAllForTests();
+  MapRuntimeCacheService.resetForTests();
+  I18nCache.invalidate?.();
+
+  const charRow = {
+    id: 77,
+    userAccountId: 1,
+    level: 55,
+    currentMapId: 3,
+    posX: 500, // banco desatualizado (> 700px distante do lago)
+    posY: 500,
+    isFlying: false,
+    equippedItemsJson: { FISHING_ROD: 901 },
+  };
+  const fishMapRow = {
+    id: 3,
+    spawnX: 500,
+    spawnY: 500,
+    mcreworkMapImage: '',
+    collisionMeshJson: [],
+    fishingMeshJson: [
+      { id: 'lago_1', points: [{ x: 1220, y: 860 }, { x: 1420, y: 860 }, { x: 1420, y: 980 }, { x: 1220, y: 980 }] },
+    ],
+  };
+  const rodItem = {
+    id: 901,
+    code: 'rod_1',
+    nameI18nKey: 'item.rod_1.name',
+    isActive: true,
+    itemCategory: 'FISHING_ROD',
+    equipmentSlotCode: 'FISHING_ROD',
+    requiredLevel: 50,
+    rarityTier: 'F',
+    mcreworkIconKey: '/play/assets/fishing/rods/rod_1.png',
+    specialEffectJson: { fishingRodConfig: { castIntervalSec: 8, catchChancePct: 75, rankWeights: { F: 100 } } },
+  };
+
+  const mockPrisma = {
+    playerCharacter: { findUnique: async () => ({ ...charRow }) },
+    gameMap: { findUnique: async () => fishMapRow },
+    itemTemplate: {
+      count: async () => 12,
+      findUnique: async () => rodItem,
+      findMany: async () => [],
+    },
+    characterInventoryItem: { findMany: async () => [] },
+    i18nTranslation: { findMany: async () => [] },
+  };
+  const mockMirror = { getOrFetchAsset: async () => null };
+
+  // Atualiza posição do jogador para a beira do lago apenas na RAM (sem flush no banco)
+  const syncRes = await MapRuntimeCacheService.validateAndBufferPosition(
+    mockPrisma,
+    mockMirror,
+    1,
+    'PLAYER',
+    77,
+    { mapId: 3, posX: 1200, posY: 900, isFlying: false },
+    168
+  );
+  assert.equal(syncRes.ok, true);
+  assert.equal(syncRes.posX, 1200);
+
+  const startRes = await FishingService.startFishing(mockPrisma, 'PLAYER', 77, {
+    baitQueue: [],
+    posX: 1205,
+    posY: 902,
+  });
+  assert.equal(startRes.ok, true);
+  assert.equal(startRes.active, true);
+  assert.equal(startRes.session.rodItemId, 901);
+
+  FishingService.stopSession(77);
+  MapRuntimeCacheService.resetForTests();
+  CharacterActivityStateService.clearAllForTests();
 });
 
 console.log(`\nResumo Sistema de Pesca: ${passed}/${total} testes aprovados.`);

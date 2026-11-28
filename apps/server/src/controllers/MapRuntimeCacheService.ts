@@ -86,6 +86,25 @@ export class MapRuntimeCacheService {
   }
 
   /**
+   * Retorna o estado autoritativo em RAM de posição/mapa/voo do personagem (quando já sincronizado no tick atual).
+   */
+  public static getCachedCharacterState(characterId: number): {
+    currentMapId: number;
+    posX: number;
+    posY: number;
+    isFlying: boolean;
+  } | null {
+    const entry = this.charCache.get(Number(characterId));
+    if (!entry) return null;
+    return {
+      currentMapId: entry.currentMapId,
+      posX: entry.posX,
+      posY: entry.posY,
+      isFlying: entry.isFlying,
+    };
+  }
+
+  /**
    * Limpa todos os caches e para o timer em memória (uso exclusivo em testes automatizados).
    */
   public static resetForTests(): void {
