@@ -24,6 +24,7 @@ class CombatOutcomeController {
     this.currentArena = null;
     this.client = null;
     this.pendingLevelUp = null;
+    this.pendingMiniBossOverflow = null;
     this.timerInterval = null;
     this.autoCloseTimeout = null;
 
@@ -63,6 +64,7 @@ class CombatOutcomeController {
     const goldGained = victoryData?.goldGained || 0;
     const drops = victoryData?.droppedItems || [];
     const pProg = victoryData?.playerProgression;
+    this.pendingMiniBossOverflow = victoryData?.miniBossOverflow || null;
 
     // Guarda o Level Up para disparar apenas no mapa de exploração após fechar a tela!
     if (pProg && pProg.leveledUp) {
@@ -82,10 +84,16 @@ class CombatOutcomeController {
       this.crestImg.alt = 'Vitória Gloriosa';
     }
     if (this.titleEl) {
-      this.titleEl.textContent = arena?.isDungeonMode ? 'DUNGEON CONQUISTADA!' : 'VITÓRIA GLORIOSA';
+      this.titleEl.textContent = victoryData?.isMiniBossVictory
+        ? 'MINI BOSS DERROTADO!'
+        : arena?.isDungeonMode
+        ? 'DUNGEON CONQUISTADA!'
+        : 'VITÓRIA GLORIOSA';
     }
     if (this.subtitleEl) {
-      this.subtitleEl.textContent = arena?.isDungeonMode
+      this.subtitleEl.textContent = victoryData?.isMiniBossVictory
+        ? 'O guardião corrompido do mapa tombou diante da sua força!'
+        : arena?.isDungeonMode
         ? 'Todos os monstros e o Boss da Dungeon foram derrotados! Você será teleportado para fora.'
         : 'A fenda dimensional foi expurgada e o equilíbrio do mundo foi restaurado.';
     }
@@ -158,6 +166,7 @@ class CombatOutcomeController {
         </div>
 
         ${dropsHtml}
+        ${this.pendingMiniBossOverflow ? `<div style="font-size:0.74rem; color:#fde047; text-align:center; padding:6px 10px; background:rgba(245,158,11,0.16); border:1px solid #f59e0b; border-radius:8px; margin-top:4px;">🎒 Sua mochila encheu! Você tem ${this.pendingMiniBossOverflow.items.length} item(ns) aguardando escolha de substituição de slots ao continuar.</div>` : ''}
         ${victoryData?.levelingPenaltyMultiplier === 0.05 ? '<div style="font-size:0.7rem; color:#f87171; text-align:center; padding:4px 8px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); border-radius:6px; margin-top:4px;">⚠️ Limite de Nível: Mapa 10+ níveis acima (-95% EXP/Ouro)</div>' : (victoryData?.levelingPenaltyMultiplier === 0.50 ? '<div style="font-size:0.7rem; color:#fde047; text-align:center; padding:4px 8px; background:rgba(234,179,8,0.15); border:1px solid rgba(234,179,8,0.3); border-radius:6px; margin-top:4px;">⚠️ Limite de Nível: Mapa 30+ níveis abaixo (-50% EXP/Ouro)</div>' : '')}
       `;
 
@@ -169,10 +178,10 @@ class CombatOutcomeController {
     }
 
     if (this.actionBtn) {
-      this.actionBtn.textContent = 'Continuar Jornada';
+      this.actionBtn.textContent = this.pendingMiniBossOverflow ? 'Escolher Itens Pendentes' : 'Continuar Jornada';
     }
 
-    this.openModal(7000);
+    this.openModal(this.pendingMiniBossOverflow ? 0 : 7000);
   }
 
   /**
@@ -332,6 +341,14 @@ class CombatOutcomeController {
           window.LevelUpVfxController.trigger(client.playerX, client.playerY, pLevel, pStats);
         }
       }, 450);
+    }
+
+    if (this.pendingMiniBossOverflow) {
+      const overflow = this.pendingMiniBossOverflow;
+      this.pendingMiniBossOverflow = null;
+      setTimeout(() => {
+        window.PlayMiniBossOverflowModal?.open?.(overflow, client);
+      }, 260);
     }
   }
 

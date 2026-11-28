@@ -28,6 +28,7 @@ const suites = [
   'tests/test_crystal_shop_system.mjs',
   'tests/test_action_motion_engine.mjs',
   'tests/test_combat_veil_and_party.mjs',
+  'tests/test_mini_boss_system.mjs',
 ];
 
 let failed = 0;

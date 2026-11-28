@@ -53,6 +53,7 @@ export interface LowCodeDatabaseSnapshot {
   hunterPetCostRules?: any[];
   monsterGlobalConfigs?: any[];
   dungeonChestConfigs?: any[];
+  miniBossGlobalRewardConfigs?: any[];
 }
 
 /**
@@ -226,6 +227,7 @@ export class SnapshotManager {
       hunterPetCostRules,
       monsterGlobalConfigs,
       dungeonChestConfigs,
+      miniBossGlobalRewardConfigs,
     ] = await Promise.all([
       this.prisma.skillTemplate.findMany({ orderBy: { id: 'asc' } }),
       this.prisma.statusEffectTemplate.findMany({ orderBy: { id: 'asc' } }),
@@ -238,6 +240,7 @@ export class SnapshotManager {
       (this.prisma as any).hunterPetCostRule?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
       (this.prisma as any).monsterGlobalConfig?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
       (this.prisma as any).dungeonChestConfig?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
+      (this.prisma as any).miniBossGlobalRewardConfig?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
     ]);
 
     const snapshot: LowCodeDatabaseSnapshot = {
@@ -278,6 +281,7 @@ export class SnapshotManager {
       hunterPetCostRules: hunterPetCostRules ?? [],
       monsterGlobalConfigs: monsterGlobalConfigs ?? [],
       dungeonChestConfigs: dungeonChestConfigs ?? [],
+      miniBossGlobalRewardConfigs: miniBossGlobalRewardConfigs ?? [],
     };
 
     const tmpPath = `${this.snapshotFilePath}.tmp.${process.pid}.${Date.now()}`;
@@ -802,6 +806,38 @@ export class SnapshotManager {
               xpRewardsJson: dc.xpRewardsJson ?? [],
               itemDropsJson: dc.itemDropsJson ?? [],
               isActive: dc.isActive ?? true,
+            },
+          });
+        }
+      }
+
+      // 11.7 Configuração Global de Recompensas do Mini Boss (MiniBossGlobalRewardConfig)
+      if (Array.isArray(snapshot.miniBossGlobalRewardConfigs)) {
+        for (const mb of snapshot.miniBossGlobalRewardConfigs) {
+          await (this.prisma as any).miniBossGlobalRewardConfig.upsert({
+            where: { code: mb.code || 'GLOBAL' },
+            create: {
+              code: mb.code || 'GLOBAL',
+              goldMin: mb.goldMin ?? 500,
+              goldMax: mb.goldMax ?? 2500,
+              goldChancePct: mb.goldChancePct ?? 100,
+              xpMin: mb.xpMin ?? 1000,
+              xpMax: mb.xpMax ?? 5000,
+              xpChancePct: mb.xpChancePct ?? 100,
+              itemDropsJson: mb.itemDropsJson ?? [],
+              respawnIntervalMin: mb.respawnIntervalMin ?? 60,
+              isActive: mb.isActive ?? true,
+            },
+            update: {
+              goldMin: mb.goldMin ?? 500,
+              goldMax: mb.goldMax ?? 2500,
+              goldChancePct: mb.goldChancePct ?? 100,
+              xpMin: mb.xpMin ?? 1000,
+              xpMax: mb.xpMax ?? 5000,
+              xpChancePct: mb.xpChancePct ?? 100,
+              itemDropsJson: mb.itemDropsJson ?? [],
+              respawnIntervalMin: mb.respawnIntervalMin ?? 60,
+              isActive: mb.isActive ?? true,
             },
           });
         }

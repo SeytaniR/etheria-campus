@@ -17,6 +17,7 @@ import { AssetMirrorService } from './AssetMirrorService.js';
 import { DungeonService } from './DungeonService.js';
 import { MapRuntimeCacheService } from './MapRuntimeCacheService.js';
 import { FishingService } from './FishingService.js';
+import { MiniBossService } from './MiniBossService.js';
 
 export interface GmTeleportDto {
   targetMapId: number;
@@ -163,6 +164,7 @@ export class PlayerMapTravelService {
           atlasWebpUrl: `${this.localAssetBaseUrl}/assets/npcs/${key}/atlas.webp`,
         };
       }),
+      miniBoss: MiniBossService.getActiveMiniBossForMap(map.id),
     };
   }
 

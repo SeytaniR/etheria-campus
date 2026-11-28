@@ -22,6 +22,7 @@ import { PartyService } from '../controllers/PartyService.js';
 import { CombatAntiCheatService } from '../security/CombatAntiCheatService.js';
 import { CharacterActivityStateService } from '../controllers/CharacterActivityStateService.js';
 import { MapPresenceService } from '../controllers/MapPresenceService.js';
+import { MiniBossService } from '../controllers/MiniBossService.js';
 
 export interface PlayCombatRouterDeps {
   prisma: PrismaClient;
@@ -79,6 +80,26 @@ export class PlayCombatRouter {
       const victoryData = this.deps.combatController.finalizeRealTimeVictory(battleId);
       if (!victoryData) {
         this.deps.sendJson(res, 200, { alreadyRecorded: true });
+        return true;
+      }
+
+      if ((battle as any).isMiniBossBattle) {
+        const mbResult = await MiniBossService.handleMiniBossVictory(
+          this.deps.prisma,
+          battle,
+          victoryData.characterId
+        );
+        const progressResult = await this.deps.questsController.recordBattleVictoryBatch(
+          victoryData.characterId,
+          victoryData.defeatedMonsters,
+          0
+        );
+        this.deps.sendJson(res, 200, {
+          alreadyRecorded: false,
+          isMiniBossVictory: true,
+          ...mbResult,
+          ...progressResult,
+        });
         return true;
       }
 
@@ -352,6 +373,7 @@ export class PlayCombatRouter {
         }
       }
       this.deps.combatController.endActiveBattlesForCharacter(characterId);
+      MiniBossService.releaseEngageLockByCharacter(characterId);
       CharacterActivityStateService.exitCombat(characterId);
       MapPresenceService.setCombatStatus(characterId, false);
       this.deps.sendJson(res, 200, { ok: true, activityState: CharacterActivityStateService.getState(characterId) });

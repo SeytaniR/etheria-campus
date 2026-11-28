@@ -264,6 +264,7 @@ class EtheriaPlayClient {
         ).load();
       }
       this.updateHudInfo();
+      window.PlayMiniBossController?.setActiveMiniBoss?.(mapData.miniBoss || null);
       if (typeof this.renderGmTeleportList === 'function') {
         this.renderGmTeleportList();
       }
@@ -393,6 +394,7 @@ class EtheriaPlayClient {
     this.dpadDx = dx;
     this.dpadDy = dy;
     if (dx !== 0 || dy !== 0) {
+      window.PlayMiniBossController?.cancelPendingEngage?.();
       this.currentPath = null; this.moveTargetX = null; this.moveTargetY = null; this.targetDestX = null; this.targetDestY = null;
     }
   }
@@ -582,6 +584,7 @@ class EtheriaPlayClient {
       this.isMoving = false;
     }
     this.checkPortalsAndNpcs(now);
+    window.PlayMiniBossController?.update?.(this, now);
     window.PlayFishingController?.update(this, now);
     window.PlayFlightAndWingsController?.updateFlightPhysics(this, dt, now);
     if (window.PlayPetsController) window.PlayPetsController.updateFollowerPhysics(this, dt);

@@ -544,9 +544,12 @@ class ActionCombatArena {
         return;
       }
       this.combatState = 'RESULT';
-      const expGained = this.monsters.reduce((acc, m) => acc + (Number(m.expReward) || (Number(m.level) || 1) * 28), 0);
-      const goldGained = this.monsters.reduce((acc, m) => acc + (Number(m.goldReward) || Math.ceil((Number(m.level) || 1) * 10 * ({ SS: 2.5, S: 1.8, A: 1.6, B: 1.35, C: 1.2, F: 0.8 }[m.rarityTier] || 1.0) * (m.variantTier === 'BOSS' ? 1.5 : m.variantTier === 'LEADER' ? 1.3 : 1.0))), 0);
+      const isMiniBossBattle = Boolean(this.currentBattle?.isMiniBossBattle);
+      const fallbackExp = isMiniBossBattle ? 0 : this.monsters.reduce((acc, m) => acc + (Number(m.expReward) || (Number(m.level) || 1) * 28), 0);
+      const fallbackGold = isMiniBossBattle ? 0 : this.monsters.reduce((acc, m) => acc + (Number(m.goldReward) || Math.ceil((Number(m.level) || 1) * 10 * ({ SS: 2.5, S: 1.8, A: 1.6, B: 1.35, C: 1.2, F: 0.8 }[m.rarityTier] || 1.0) * (m.variantTier === 'BOSS' ? 1.5 : m.variantTier === 'LEADER' ? 1.3 : 1.0))), 0);
       const res = await this.recordBattleVictoryOnServer();
+      const expGained = res?.expGained !== undefined ? res.expGained : fallbackExp;
+      const goldGained = res?.goldGained !== undefined ? res.goldGained : fallbackGold;
       const vData = { expGained, goldGained, ...(res || {}) };
       if (window.CombatOutcomeController) {
         window.CombatOutcomeController.showVictory(vData, this, this.client);

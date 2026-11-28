@@ -1,0 +1,168 @@
+/**
+ * @file apps/server/public/play/css/play_mini_boss.css
+ * @description Estilos minimalistas e responsivos (Mobile Vertical/Horizontal e Desktop)
+ *   para o Modal de Substituição de Slots da Mochila após vitória em Mini Boss.
+ */
+
+#miniBossOverflowModal {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.84);
+  backdrop-filter: blur(4px);
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.mb-overflow-dialog {
+  width: min(96vw, 680px);
+  max-height: 90dvh;
+  background: #0b1326;
+  border: 1.5px solid #f43f5e;
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #f8fafc;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.mb-overflow-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 8px;
+}
+
+.mb-overflow-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mb-overflow-section-title {
+  font-size: clamp(0.74rem, 1.8vw, 0.84rem);
+  font-weight: 800;
+  color: #fda4af;
+  margin-bottom: 4px;
+}
+
+.mb-pending-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+
+.mb-pending-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid #334155;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mb-pending-card.is-selected {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.25);
+}
+
+.mb-pending-card img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #020617;
+  flex-shrink: 0;
+}
+
+.mb-bag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+  max-height: 32dvh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.mb-bag-slot-btn {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  border: 1.5px solid #334155;
+  background: #020617;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
+  color: #f8fafc;
+}
+
+.mb-bag-slot-btn.is-replace {
+  border-color: #f43f5e;
+  background: rgba(225, 29, 72, 0.28);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.45);
+}
+
+.mb-bag-slot-btn img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.mb-bag-slot-qty {
+  position: absolute;
+  bottom: 2px;
+  right: 3px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  font-family: monospace;
+  background: rgba(2, 6, 23, 0.85);
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.mb-bag-slot-idx {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 0.56rem;
+  color: #94a3b8;
+}
+
+.mb-overflow-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #1e293b;
+  padding-top: 8px;
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .mb-overflow-dialog {
+    max-height: 95dvh;
+    padding: 10px;
+  }
+  .mb-bag-grid {
+    max-height: 28dvh;
+  }
+}

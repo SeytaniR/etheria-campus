@@ -37,6 +37,8 @@ import { AdminWorldMapsController } from './controllers/AdminWorldMapsController
 import { AdminMapUploadController } from './controllers/AdminMapUploadController.js';
 import { AdminEventsController } from './controllers/AdminEventsController.js';
 import { AdminCrystalShopController } from './controllers/AdminCrystalShopController.js';
+import { AdminMiniBossController } from './controllers/AdminMiniBossController.js';
+import { MiniBossService } from './controllers/MiniBossService.js';
 import { TemporaryCombatController } from './controllers/TemporaryCombatController.js';
 import { DungeonService } from './controllers/DungeonService.js';
 import { MonsterGlobalConfigService } from './controllers/MonsterGlobalConfigService.js';
@@ -95,6 +97,7 @@ export class EtheriaServerApp {
   private readonly mapUploadController: AdminMapUploadController;
   private readonly eventsController: AdminEventsController;
   private readonly crystalShopController: AdminCrystalShopController;
+  private readonly miniBossController: AdminMiniBossController;
   private readonly combatController: TemporaryCombatController;
   private readonly assetMirrorService: AssetMirrorService;
   private readonly adminRouter: AdminRouter;
@@ -128,6 +131,7 @@ export class EtheriaServerApp {
     this.mapUploadController = new AdminMapUploadController(this.publicDir);
     this.eventsController = new AdminEventsController(this.prisma, this.publicDir);
     this.crystalShopController = new AdminCrystalShopController(this.prisma, this.publicDir);
+    this.miniBossController = new AdminMiniBossController(this.prisma, snapshotManager, this.assetMirrorService);
 
     const sendJson = this.sendJson.bind(this);
     const readJsonBody = this.readJsonBody.bind(this);
@@ -152,6 +156,7 @@ export class EtheriaServerApp {
       worldMapsController: this.worldMapsController,
       eventsController: this.eventsController,
       crystalShopController: this.crystalShopController,
+      miniBossController: this.miniBossController,
       sendJson,
       readJsonBody,
     });
@@ -567,6 +572,7 @@ export class EtheriaServerApp {
         void this.worldMapsController.seedInitialWorldMapsIfEmpty();
         void DungeonService.ensureDungeonMapType(this.prisma);
         void MonsterGlobalConfigService.ensureLoaded(this.prisma);
+        MiniBossService.startScheduler(this.prisma, this.assetMirrorService);
       })();
     });
 

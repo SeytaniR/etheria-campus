@@ -920,3 +920,25 @@ model CrystalShopOffer {
   @@index([itemTemplateId])
   @@map("crystal_shop_offers")
 }
+
+// ----------------------------------------------------------------------------
+// 12. SISTEMA DE MINI BOSSES POR MAPA (RECOMPENSA GLOBAL)
+// ----------------------------------------------------------------------------
+
+/// Tabela global única de recompensas do Mini Boss (Ouro, XP e Itens configurados no /admin).
+model MiniBossGlobalRewardConfig {
+  id                 Int      @id @default(autoincrement())
+  code               String   @unique @default("GLOBAL")
+  goldMin            Int      @default(500) @map("gold_min")
+  goldMax            Int      @default(2500) @map("gold_max")
+  goldChancePct      Float    @default(100) @map("gold_chance_pct")
+  xpMin              Int      @default(1000) @map("xp_min")
+  xpMax              Int      @default(5000) @map("xp_max")
+  xpChancePct        Float    @default(100) @map("xp_chance_pct")
+  itemDropsJson      Json     @default("[]") @map("item_drops_json") /// [{itemTemplateId, minQty, maxQty, chancePct, isActive}]
+  respawnIntervalMin Int      @default(60) @map("respawn_interval_min")
+  isActive           Boolean  @default(true) @map("is_active")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("mini_boss_global_reward_configs")
+}

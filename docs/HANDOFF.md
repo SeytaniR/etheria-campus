@@ -8,9 +8,9 @@
 ---
 
 ## 📌 Status Atual do Projeto
-* **Versão Atual:** `v0.71.1`
+* **Versão Atual:** `v0.72.0`
 * **Última Atualização:** `2026-11-28`
-* **Fase Atual:** **Correção do Sistema de Pesca (`v0.71.1`)** — Resolvido bloqueio de exibição do botão/barra de pesca por conflito CSSOM `display: none !important` entre `PlayUiLayoutApplier.js` e `PlayFishingController.js`; integrado `FishingService.ts` com a posição/voo live em RAM de `MapRuntimeCacheService.getCachedCharacterState` (antes do flush de 3s no PostgreSQL); corrigida limpeza de `MapPresenceService.setCombatStatus(charId, false)` em `DungeonService.failDungeonRunOnDeath`; implementado `EtheriaPlayClient.showNotification` em `play.js` e cache-busting `?v=20261128_fishfix1` em `play/index.html`. Builds, `typecheck` e **11/11 suítes no `npm test`** (`test_fishing_system.mjs`: **11/11**) aprovados.
+* **Fase Atual:** **Sistema Global de Mini Bosses por Mapa (`v0.72.0`)** — Implementado spawn autoritativo de até 1 Mini Boss por mapa elegível (`SUBURB`, `HOSTILE_ZONE`, `CONFLICT_ZONE`) 1h pós-morte (`MiniBossService.ts`) em composição **1 Principal (HP 10x, escala 1.9x) + 4 Capangas idênticos de outra espécie (HP 2x)**, bloqueio de equipe (Party), trava Anti-KS com restauração 100%, anúncio global no chat apenas na derrota, tabela global exclusiva no `/admin` (`AdminMiniBossTab.js`, `AdminMiniBossController.ts`, `MiniBossGlobalRewardConfig`) e modal interativo de substituição de slots para mochila cheia (`MiniBossRewardService.ts`, `PlayMiniBossOverflowModal.js`, `PlayMiniBossController.js`). Builds, `typecheck` e **12/12 suítes no `npm test`** (`test_mini_boss_system.mjs`: **6/6**) aprovados.
 * **Repositório Oficial:** `https://github.com/SeytaniR/etheria-campus`
 * **Fonte Bruta de Assets:** `https://github.com/SeytaniR/mcrework` (`https://seytanir.github.io/mcrework/`)
 

@@ -87,6 +87,7 @@ class PlayMapPresenceController {
         if (window.PlayPartyController) {
           window.PlayPartyController.handleSyncUpdate(res.party, res.pendingInvites, res.otherPlayers);
         }
+        window.PlayMiniBossController?.setActiveMiniBoss?.(res.miniBoss ?? null);
       }
     } catch (_) {
       // Falha silenciosa para conexões intermitentes

@@ -30,6 +30,7 @@ import type {
   TemporaryBattleState,
 } from './TemporaryCombatTypes.js';
 import { TemporaryCombatActionResolver } from './TemporaryCombatActionResolver.js';
+import { MiniBossService } from './MiniBossService.js';
 
 export type {
   ActiveStatusInstance,
@@ -627,10 +628,37 @@ export class TemporaryCombatController {
     return state;
   }
 
+  public async createMiniBossBattleInstance(opts: {
+    characterId: number;
+    mapId: number;
+    mapNamePtBr: string;
+    instanceId: string;
+    mainBossNamePtBr: string;
+    monsterUnits: CombatUnit[];
+    scalingCtx: MonsterScalingContext;
+  }): Promise<TemporaryBattleState> {
+    const firstMobId = Number(opts.monsterUnits[0]?.monsterTemplateId || 1);
+    const state = await this.buildBattleInstance(
+      opts.characterId,
+      firstMobId,
+      opts.monsterUnits,
+      opts.scalingCtx,
+      opts.mapId
+    );
+    state.isMiniBossBattle = true;
+    state.miniBossInstanceId = opts.instanceId;
+    state.miniBossNamePtBr = opts.mainBossNamePtBr;
+    state.miniBossMapNamePtBr = opts.mapNamePtBr;
+    return state;
+  }
+
   public endBattle(battleId: string): boolean {
     const b = this.activeBattles.get(battleId);
     const deleted = this.activeBattles.delete(battleId);
     if (b) {
+      if (b.isMiniBossBattle && !b.victoryRecorded) {
+        MiniBossService.releaseEngageLockByBattle(battleId);
+      }
       CharacterActivityStateService.exitCombat(Number(b.characterId), battleId);
       MapPresenceService.setCombatStatus(Number(b.characterId), false);
     }
@@ -642,10 +670,14 @@ export class TemporaryCombatController {
     let removed = 0;
     for (const [id, b] of this.activeBattles.entries()) {
       if (Number(b.characterId) === cid && (!b.isDungeon || b.isFinished)) {
+        if (b.isMiniBossBattle && !b.victoryRecorded) {
+          MiniBossService.releaseEngageLockByBattle(id);
+        }
         this.activeBattles.delete(id);
         removed++;
       }
     }
+    MiniBossService.releaseEngageLockByCharacter(cid);
     CharacterActivityStateService.exitCombat(cid);
     MapPresenceService.setCombatStatus(cid, false);
     return removed;

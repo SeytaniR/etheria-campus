@@ -115,6 +115,7 @@ class PlayWorldRenderer {
       client.actionCombatArena.populateRenderQueue(client._renderQueue, now);
     } else {
       for (const npc of client.currentMap.npcs || []) client.pushRenderItem('NPC', npc.posY, npc);
+      window.PlayMiniBossController?.populateRenderQueue?.(client, client._renderQueue);
       if (window.PlayMapPresenceController) window.PlayMapPresenceController.populateRenderQueue(client._renderQueue, now);
       if (window.PlayPetsController) window.PlayPetsController.populateRenderQueue(client, client._renderQueue);
       if (client.activeChar) client.pushRenderItem('PLAYER', (client.isFlying || (client.flightAltitudeCurrent || 0) > 2) ? (client.playerY + 100000) : client.playerY, client.activeChar);
@@ -130,6 +131,8 @@ class PlayWorldRenderer {
         if (typeof client.drawNpcQuestHeadIcon === 'function') client.drawNpcQuestHeadIcon(ctx, npc, now);
       } else if (item.type === 'PET_FOLLOWER') {
         if (window.PlayPetsController) window.PlayPetsController.drawFollowerPet(client, ctx, item.data, now);
+      } else if (item.type === 'MINI_BOSS') {
+        window.PlayMiniBossController?.drawMiniBoss?.(client, ctx, item.data, now);
       } else if (item.type === 'PLAYER') {
         const char = item.data;
         const sprite = client.getOrCreateSprite(`char_${char.mcreworkCharKey}`, char.atlasJsonUrl, char.atlasWebpUrl, char.thumbUrl);

@@ -32,6 +32,8 @@ import { PartyService } from '../controllers/PartyService.js';
 import { FishingService } from '../controllers/FishingService.js';
 import { GameEventsService } from '../controllers/GameEventsService.js';
 import { CrystalShopService } from '../controllers/CrystalShopService.js';
+import { MiniBossService } from '../controllers/MiniBossService.js';
+import { MiniBossRewardService } from '../controllers/MiniBossRewardService.js';
 import { PartyRouter } from './PartyRouter.js';
 import { PlayCombatRouter } from './PlayCombatRouter.js';
 import { RateLimiter } from '../security/RateLimiter.js';
@@ -378,8 +380,9 @@ export class PlayRouter {
       const dto = await this.deps.readJsonBody<any>(req);
       const syncResult = await this.deps.playController.syncPosition(userAccountId, session.role, charId, dto);
 
+      const effectiveMapId = Number(dto.mapId) || (syncResult as any).currentMapId || 1;
       const otherPlayers = await MapPresenceService.updatePresence(this.deps.prisma, charId, {
-        mapId: Number(dto.mapId) || (syncResult as any).currentMapId || 1,
+        mapId: effectiveMapId,
         posX: Number((syncResult as any).posX ?? dto.posX),
         posY: Number((syncResult as any).posY ?? dto.posY),
         dir: dto.dir,
@@ -397,6 +400,7 @@ export class PlayRouter {
         otherPlayers,
         party: party || null,
         pendingInvites,
+        miniBoss: MiniBossService.getActiveMiniBossForMap(effectiveMapId),
       });
       return true;
     }
@@ -863,6 +867,54 @@ export class PlayRouter {
       } catch (err: any) {
         this.deps.sendJson(res, 400, { error: err.message || 'Não foi possível concluir a compra em Cristais.' });
       }
+      return true;
+    }
+
+    // 👹 Sistema Autoritário de Mini Bosses por Mapa + Overflow de Mochila
+    if (pathname === '/api/play/mini-boss/engage' && method === 'POST') {
+      const body = await this.deps.readJsonBody<{ characterId: number; mapId: number; posX?: number; posY?: number }>(req);
+      const charId = Number(body.characterId);
+      if (!charId || !(await this.verifyCharacterOwnership(userAccountId, session.role, charId))) {
+        this.deps.sendJson(res, 403, { error: 'Acesso negado: este personagem não pertence à sua conta.' });
+        return true;
+      }
+      try {
+        const battleState = await MiniBossService.engageMiniBoss(
+          this.deps.prisma, this.deps.combatController, charId, Number(body.mapId), { posX: body.posX, posY: body.posY }
+        );
+        this.deps.sendJson(res, 200, { ok: true, battleState });
+      } catch (err: any) {
+        this.deps.sendJson(res, 400, { error: err.message || 'Não foi possível desafiar o Mini Boss.' });
+      }
+      return true;
+    }
+
+    if (pathname === '/api/play/mini-boss/claim-overflow' && method === 'POST') {
+      const body = await this.deps.readJsonBody<{ characterId: number; claimToken: string; selectedPendingIndices: number[]; replaceSlotIndices: number[] }>(req);
+      const charId = Number(body.characterId);
+      if (!charId || !(await this.verifyCharacterOwnership(userAccountId, session.role, charId))) {
+        this.deps.sendJson(res, 403, { error: 'Acesso negado: este personagem não pertence à sua conta.' });
+        return true;
+      }
+      try {
+        const result = await MiniBossRewardService.claimOverflowWithReplacement(
+          this.deps.prisma, charId, String(body.claimToken || ''), body.selectedPendingIndices || [], body.replaceSlotIndices || []
+        );
+        this.deps.sendJson(res, 200, result);
+      } catch (err: any) {
+        this.deps.sendJson(res, 400, { error: err.message || 'Falha ao substituir itens na mochila.' });
+      }
+      return true;
+    }
+
+    if (pathname === '/api/play/mini-boss/discard-overflow' && method === 'POST') {
+      const body = await this.deps.readJsonBody<{ characterId: number; claimToken: string }>(req);
+      const charId = Number(body.characterId);
+      if (!charId || !(await this.verifyCharacterOwnership(userAccountId, session.role, charId))) {
+        this.deps.sendJson(res, 403, { error: 'Acesso negado: este personagem não pertence à sua conta.' });
+        return true;
+      }
+      this.deps.sendJson(res, 200, MiniBossRewardService.discardOverflowClaim(charId, String(body.claimToken || '')));
       return true;
     }
 

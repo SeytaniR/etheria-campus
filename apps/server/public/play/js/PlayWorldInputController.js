@@ -45,10 +45,14 @@ class PlayWorldInputController {
         if (window.PlayDungeonChestController?.handleCanvasClick(client.actionCombatArena, worldPt)) return;
         if (window.PlayNativeAppController?.handleArenaPointer(client, worldPt)) return;
       }
+      if (window.PlayMiniBossController?.handleCanvasClick?.(client, worldPt)) {
+        return;
+      }
       if (window.PlayFishingController?.isFishing) {
         window.PlayFishingController.notifyMoveBlocked();
         return;
       }
+      window.PlayMiniBossController?.cancelPendingEngage?.();
       // Se o clique foi em um portal, PortalTravelController conduz o herói e abre confirmação
       if (window.PortalTravelController?.handleCanvasClick(client, worldPt)) {
         return;

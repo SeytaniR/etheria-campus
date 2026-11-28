@@ -5,6 +5,24 @@ Qualquer IA trabalhando neste repositório **DEVE** incrementar a versão e regi
 
 ---
 
+## [v0.72.0] - 2026-11-28
+### Sistema Global de Mini Bosses por Mapa, Tabela Admin & Substituição em Mochila Cheia
+* **Schema & Snapshot (`schema.prisma`, `SnapshotManager.ts`):**
+  * Adicionada tabela global única `mini_boss_global_reward_configs` (`MiniBossGlobalRewardConfig`) para configurar Ouro (`min/max/chancePct`), XP (`min/max/chancePct`), intervalo pós-morte (`60 min` padrão) e lista de itens dropáveis (`itemDropsJson`), com integração completa ao `SnapshotManager`.
+* **Spawn por Mapa & Regras de Combate (`MiniBossService.ts`, `TemporaryCombatController.ts`, `TemporaryCombatTypes.ts`, `PlayCombatRouter.ts`):**
+  * Scheduler automático spawna no máximo **1 Mini Boss vivo por mapa** elegível (`SUBURB`, `HOSTILE_ZONE`, `CONFLICT_ZONE`) respeitando colisão, pesca e portais, com respawn agendado **1 hora após cada morte**.
+  * Composição **1 Principal** (sorteado entre todos os monstros elegíveis do mapa, atributos normais, **HP 10x**, escala visual **1.9x** em animação `idle`) + **4 Capangas do mesmo segundo monstro distinto** (atributos normais, **HP 2x**).
+  * Bloqueio contra **Equipe (Party)**, trava **Anti-KS** exclusiva com restauração total de HP/estado caso o desafiante fuja ou morra, retorno automático da pesca/voo para o chão ao desafiar, e anúncio global no chat `SISTEMA` somente quando derrotado (`"💀 Mini boss ... foi derrotado pelo jogador ... no mapa ...!"`), sem exibição no minimapa.
+* **Recompensa Global Exclusiva & Overflow Interativo (`MiniBossRewardService.ts`, `PlayRouter.ts`, `PlayerMapTravelService.ts`):**
+  * Vitória concede **exclusivamente** a tabela global (regras Tudo-ou-Nada independentes para Ouro, XP e cada item).
+  * Itens que excederem a capacidade da mochila geram `claimToken` temporário (`/api/play/mini-boss/claim-overflow` e `/discard-overflow`) permitindo escolha parcial/total e substituição por slots ocupados selecionados.
+* **Interfaces `/play` & `/admin` (`PlayMiniBossController.js`, `PlayMiniBossOverflowModal.js`, `play_mini_boss.css`, `AdminMiniBossTab.js`, `AdminMiniBossController.ts`, `AdminRouter.ts`, `AdminAuth.js`):**
+  * Renderização 2.5D Y-Sorted no mundo aberto, pathfinding até o chefe ao clicar, integração com `PlayWorldRenderer`, `PlayWorldInputController`, `ActionCombatArena` e `CombatOutcomeController`.
+  * Nova aba **`👹 Mini Boss`** no `/admin` com CRUD global de recompensas e monitor ao vivo por mapa.
+* **Testes (`tests/test_mini_boss_system.mjs`, `tests/run_all_tests.mjs`):** **6/6** verificações de Mini Boss e **12/12 suítes** em `npm test` aprovadas.
+
+---
+
 ## [v0.71.1] - 2026-11-28
 ### Correção do Sistema de Pesca (`!important` CSSOM, Posição Live em RAM, Presença & Toasts `/play`)
 * **Visibilidade da HUD de Pesca & CSSOM (`PlayUiLayoutApplier.js`, `PlayFishingController.js`):**

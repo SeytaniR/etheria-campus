@@ -33,6 +33,7 @@ export interface CombatUnit {
   nameColorHex?: string;
   rewardMultiplier?: number;
   expReward?: number;
+  goldReward?: number;
   hp: number;
   maxHp: number;
   mp: number;
@@ -71,6 +72,7 @@ export interface CombatUnit {
   aggroRadius?: number;
   damageDealtMultiplier?: number;
   isDungeonBoss?: boolean;
+  isMiniBoss?: boolean;
   equippedWings?: EquippedWingsVisualDto | null;
   equippedWeapon?: EquippedWeaponVisualDto | null;
   isAlive: boolean;
@@ -106,6 +108,10 @@ export interface TemporaryBattleState {
   dungeonRunId?: number;
   dungeonMapId?: number;
   dungeonChest?: any;
+  isMiniBossBattle?: boolean;
+  miniBossInstanceId?: string;
+  miniBossNamePtBr?: string;
+  miniBossMapNamePtBr?: string;
   mapWidth?: number;
   mapHeight?: number;
   playerStartX?: number;

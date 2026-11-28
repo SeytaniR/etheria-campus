@@ -28,6 +28,7 @@ import type { AdminWorldMapsController } from '../controllers/AdminWorldMapsCont
 import type { AdminMapUploadController } from '../controllers/AdminMapUploadController.js';
 import type { AdminEventsController } from '../controllers/AdminEventsController.js';
 import type { AdminCrystalShopController } from '../controllers/AdminCrystalShopController.js';
+import type { AdminMiniBossController } from '../controllers/AdminMiniBossController.js';
 import { HunterPetController } from '../controllers/HunterPetController.js';
 import { DungeonChestService } from '../controllers/DungeonChestService.js';
 import { MonsterGlobalConfigService } from '../controllers/MonsterGlobalConfigService.js';
@@ -53,6 +54,7 @@ export interface AdminRouterDeps {
   worldMapsController: AdminWorldMapsController;
   eventsController: AdminEventsController;
   crystalShopController: AdminCrystalShopController;
+  miniBossController: AdminMiniBossController;
   sendJson: (res: http.ServerResponse, statusCode: number, data: unknown) => void;
   readJsonBody: <T = any>(req: http.IncomingMessage, maxBytes?: number) => Promise<T>;
 }
@@ -789,6 +791,18 @@ export class AdminRouter {
       this.deps.sendJson,
       this.deps.readJsonBody,
       (mode) => this.enforceTablePermission(res, session, 'SHOPS', mode)
+    )) {
+      return true;
+    }
+
+    if (await this.deps.miniBossController.handleAdminRoutes(
+      req,
+      res,
+      pathname,
+      method,
+      this.deps.sendJson,
+      this.deps.readJsonBody,
+      (mode) => this.enforceTablePermission(res, session, 'MONSTERS', mode)
     )) {
       return true;
     }

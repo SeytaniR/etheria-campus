@@ -132,6 +132,7 @@ class AdminAuth {
         classes: 'CLASSES',
         monsters: 'MONSTERS',
         'monster-config': 'MONSTERS',
+        'mini-boss': 'MONSTERS',
         'hunter-costs': 'MONSTERS',
         'ui-layouts': 'MAPS',
         equipments: 'MONSTERS',
@@ -158,6 +159,7 @@ class AdminAuth {
         classes: document.getElementById('tabBtnClasses'),
         monsters: document.getElementById('tabBtnMonsters'),
         'monster-config': document.getElementById('tabBtnMonsterConfig'),
+        'mini-boss': document.getElementById('tabBtnMiniBoss'),
         'ui-layouts': document.getElementById('tabBtnUiLayouts'),
         equipments: document.getElementById('tabBtnEquipments'),
         'fishing-rods': document.getElementById('tabBtnFishingRods'),
@@ -222,6 +224,7 @@ class AdminAuth {
         { id: 'tabClasses', btn: 'tabBtnClasses', key: 'classes', code: 'CLASSES' },
         { id: 'tabMonsters', btn: 'tabBtnMonsters', key: 'monsters', code: 'MONSTERS' },
         { id: 'tabMonsterConfig', btn: 'tabBtnMonsterConfig', key: 'monster-config', code: 'MONSTERS' },
+        { id: 'tabMiniBoss', btn: 'tabBtnMiniBoss', key: 'mini-boss', code: 'MONSTERS' },
         { id: 'tabUiLayouts', btn: 'tabBtnUiLayouts', key: 'ui-layouts', code: 'MAPS' },
         { id: 'tabEquipments', btn: 'tabBtnEquipments', key: 'equipments', code: 'MONSTERS' },
         { id: 'tabFishingRods', btn: 'tabBtnFishingRods', key: 'fishing-rods', code: 'MONSTERS' },
@@ -312,6 +315,9 @@ class AdminAuth {
       if (tab === 'dungeon-chests' && typeof this.loadDungeonChestsTab === 'function') {
         this.loadDungeonChestsTab();
       }
+      if (tab === 'mini-boss' && typeof this.loadMiniBossTab === 'function') {
+        this.loadMiniBossTab();
+      }
     };
 
     /**
@@ -334,6 +340,7 @@ class AdminAuth {
         classes: 'CLASSES',
         monsters: 'MONSTERS',
         'monster-config': 'MONSTERS',
+        'mini-boss': 'MONSTERS',
         'hunter-costs': 'MONSTERS',
         'ui-layouts': 'MAPS',
         equipments: 'MONSTERS',
@@ -363,6 +370,7 @@ class AdminAuth {
           classes: document.getElementById('tabClasses'),
           monsters: document.getElementById('tabMonsters'),
           'monster-config': document.getElementById('tabMonsterConfig'),
+          'mini-boss': document.getElementById('tabMiniBoss'),
           'ui-layouts': document.getElementById('tabUiLayouts'),
           equipments: document.getElementById('tabEquipments'),
           'equipment-sets': document.getElementById('tabEquipmentSets'),

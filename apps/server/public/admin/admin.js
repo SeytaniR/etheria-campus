@@ -98,6 +98,7 @@ class EtheriaAdminStudio {
     if (window.AdminExperienceTab) window.AdminExperienceTab.attach(this);
     if (window.AdminWorldMapsTab) window.AdminWorldMapsTab.attach(this);
     if (window.AdminDungeonChestsTab) window.AdminDungeonChestsTab.attach(this);
+    if (window.AdminMiniBossTab) window.AdminMiniBossTab.attach(this);
     if (window.AdminMapPickerModal) window.AdminMapPickerModal.attach(this);
 
     this.init();
