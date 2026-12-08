@@ -54,6 +54,8 @@ export interface LowCodeDatabaseSnapshot {
   monsterGlobalConfigs?: any[];
   dungeonChestConfigs?: any[];
   miniBossGlobalRewardConfigs?: any[];
+  gameEventTemplates?: any[];
+  crystalShopOffers?: any[];
 }
 
 /**
@@ -228,6 +230,8 @@ export class SnapshotManager {
       monsterGlobalConfigs,
       dungeonChestConfigs,
       miniBossGlobalRewardConfigs,
+      gameEventTemplates,
+      crystalShopOffers,
     ] = await Promise.all([
       this.prisma.skillTemplate.findMany({ orderBy: { id: 'asc' } }),
       this.prisma.statusEffectTemplate.findMany({ orderBy: { id: 'asc' } }),
@@ -241,6 +245,8 @@ export class SnapshotManager {
       (this.prisma as any).monsterGlobalConfig?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
       (this.prisma as any).dungeonChestConfig?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
       (this.prisma as any).miniBossGlobalRewardConfig?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
+      (this.prisma as any).gameEventTemplate?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
+      (this.prisma as any).crystalShopOffer?.findMany({ orderBy: { id: 'asc' } }).catch(() => []) ?? [],
     ]);
 
     const snapshot: LowCodeDatabaseSnapshot = {
@@ -282,6 +288,8 @@ export class SnapshotManager {
       monsterGlobalConfigs: monsterGlobalConfigs ?? [],
       dungeonChestConfigs: dungeonChestConfigs ?? [],
       miniBossGlobalRewardConfigs: miniBossGlobalRewardConfigs ?? [],
+      gameEventTemplates: gameEventTemplates ?? [],
+      crystalShopOffers: crystalShopOffers ?? [],
     };
 
     const tmpPath = `${this.snapshotFilePath}.tmp.${process.pid}.${Date.now()}`;
@@ -839,6 +847,57 @@ export class SnapshotManager {
               respawnIntervalMin: mb.respawnIntervalMin ?? 60,
               isActive: mb.isActive ?? true,
             },
+          });
+        }
+      }
+
+      // 11.8 Eventos In-Game (GameEventTemplate)
+      if (Array.isArray(snapshot.gameEventTemplates)) {
+        for (const ev of snapshot.gameEventTemplates) {
+          if (!ev?.code) continue;
+          const evData = {
+            eventType: ev.eventType ?? 'DAILY_LOGIN',
+            titlePtBr: ev.titlePtBr ?? ev.code,
+            descriptionPtBr: ev.descriptionPtBr ?? '',
+            bannerImageUrl: ev.bannerImageUrl ?? '',
+            iconImageUrl: ev.iconImageUrl ?? '',
+            isFeatured: ev.isFeatured ?? false,
+            sortOrder: ev.sortOrder ?? 0,
+            isActive: ev.isActive ?? true,
+            startsAt: ev.startsAt ? new Date(ev.startsAt) : null,
+            endsAt: ev.endsAt ? new Date(ev.endsAt) : null,
+            configJson: ev.configJson ?? {},
+          };
+          await (this.prisma as any).gameEventTemplate.upsert({
+            where: { code: ev.code },
+            create: { code: ev.code, ...evData },
+            update: evData,
+          });
+        }
+      }
+
+      // 11.9 Ofertas da Loja de Cristais (CrystalShopOffer)
+      if (Array.isArray(snapshot.crystalShopOffers)) {
+        for (const co of snapshot.crystalShopOffers) {
+          if (!co?.code || !co?.itemTemplateId) continue;
+          const coData = {
+            itemTemplateId: Number(co.itemTemplateId),
+            quantity: co.quantity ?? 1,
+            priceCrystals: co.priceCrystals ?? 10,
+            titlePtBr: co.titlePtBr ?? null,
+            descriptionPtBr: co.descriptionPtBr ?? null,
+            bannerImageUrl: co.bannerImageUrl ?? '',
+            iconImageUrl: co.iconImageUrl ?? '',
+            isFeatured: co.isFeatured ?? false,
+            sortOrder: co.sortOrder ?? 0,
+            isActive: co.isActive ?? true,
+            startsAt: co.startsAt ? new Date(co.startsAt) : null,
+            endsAt: co.endsAt ? new Date(co.endsAt) : null,
+          };
+          await (this.prisma as any).crystalShopOffer.upsert({
+            where: { code: co.code },
+            create: { code: co.code, ...coData },
+            update: coData,
           });
         }
       }

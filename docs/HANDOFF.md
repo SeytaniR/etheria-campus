@@ -8,9 +8,9 @@
 ---
 
 ## 📌 Status Atual do Projeto
-* **Versão Atual:** `v0.72.0`
-* **Última Atualização:** `2026-11-28`
-* **Fase Atual:** **Sistema Global de Mini Bosses por Mapa (`v0.72.0`)** — Implementado spawn autoritativo de até 1 Mini Boss por mapa elegível (`SUBURB`, `HOSTILE_ZONE`, `CONFLICT_ZONE`) 1h pós-morte (`MiniBossService.ts`) em composição **1 Principal (HP 10x, escala 1.9x) + 4 Capangas idênticos de outra espécie (HP 2x)**, bloqueio de equipe (Party), trava Anti-KS com restauração 100%, anúncio global no chat apenas na derrota, tabela global exclusiva no `/admin` (`AdminMiniBossTab.js`, `AdminMiniBossController.ts`, `MiniBossGlobalRewardConfig`) e modal interativo de substituição de slots para mochila cheia (`MiniBossRewardService.ts`, `PlayMiniBossOverflowModal.js`, `PlayMiniBossController.js`). Builds, `typecheck` e **12/12 suítes no `npm test`** (`test_mini_boss_system.mjs`: **6/6**) aprovados.
+* **Versão Atual:** `v0.72.1`
+* **Última Atualização:** `2026-12-08`
+* **Fase Atual:** **Arquivamento Completo Pré-Desligamento da VPS (`v0.72.1`)** — Todo o código, os 4 mapas enviados via upload (`apps/server/public/assets/maps/uploaded/`), `lowcode.snapshot.json` atualizado com todas as 35 tabelas Low-Code (incluindo `gameEventTemplates` e `crystalShopOffers` em `SnapshotManager.ts`), templates sanitizados (`deploy/*.example`) e o guia completo de restauração (`docs/VPS_ARCHIVE_AND_RESTORE.md`) foram consolidados no GitHub. Backups completos privados (dumps SQL/binário de 43 tabelas com contas/personagens, `.env` de produção, cache `mcrework` de 180 MB e `git bundle`) preservados em `C:\Users\Dani\Backups\etheria-campus-vps-2026-12-08\`.
 * **Repositório Oficial:** `https://github.com/SeytaniR/etheria-campus`
 * **Fonte Bruta de Assets:** `https://github.com/SeytaniR/mcrework` (`https://seytanir.github.io/mcrework/`)
 

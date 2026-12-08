@@ -5,6 +5,19 @@ Qualquer IA trabalhando neste repositório **DEVE** incrementar a versão e regi
 
 ---
 
+## [v0.72.1] - 2026-12-08
+### Arquivamento Completo Pré-Desligamento da VPS, Mapas Customizados & Snapshot `v0.72`
+* **Persistência & Snapshot Low-Code (`packages/database/src/SnapshotManager.ts`, `packages/database/snapshots/lowcode.snapshot.json`):**
+  * Adicionado suporte em `SnapshotManager.ts` (exportação e restauração idempotente) para `game_event_templates` (`gameEventTemplates`) e `crystal_shop_offers` (`crystalShopOffers`), mantendo o arquivo abaixo de 1.000 linhas (Regra #7).
+  * Sincronizado `lowcode.snapshot.json` com o PostgreSQL de produção (`etheria_campus`: todas as **35 tabelas Low-Code** atualizadas até a `v0.72.0`).
+* **Assets Customizados de Mapas (`apps/server/public/assets/maps/uploaded/`):**
+  * Incorporados ao repositório Git os 4 JPGs de mapas enviados via upload na VPS (`map_1795124803622_1000861571.jpg`, `map_1795142988864_1000861873.jpg`, `map_1795145241668_1000861894.jpg`, `map_1795158946186_1000861907.jpg`), garantindo restauração visual integral dos mapas 18, 20 e 50 apenas pelo repositório.
+* **Infraestrutura Sanitizada & Manual de Restauração (`deploy/*.example`, `docs/VPS_ARCHIVE_AND_RESTORE.md`):**
+  * Adicionados templates sanitizados (`deploy/.env.example`, `deploy/etheria-campus.service.example`, `deploy/Caddyfile.example`) sem quaisquer credenciais ou senhas reais.
+  * Criado [docs/VPS_ARCHIVE_AND_RESTORE.md](docs/VPS_ARCHIVE_AND_RESTORE.md) documentando o inventário completo das 43 tabelas da VPS Azure, a localização do backup privado completo no PC (`pg_dump` SQL/binário com contas e personagens, `.env` e cache offline) e o passo a passo de restauração completa em nova VPS ou localmente.
+
+---
+
 ## [v0.72.0] - 2026-11-28
 ### Sistema Global de Mini Bosses por Mapa, Tabela Admin & Substituição em Mochila Cheia
 * **Schema & Snapshot (`schema.prisma`, `SnapshotManager.ts`):**

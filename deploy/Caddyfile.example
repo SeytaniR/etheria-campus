@@ -1,0 +1,8 @@
+# Exemplo de Caddyfile utilizado como proxy reverso HTTPS automático (`/etc/caddy/Caddyfile`)
+seu-dominio-ou-ip.sslip.io {
+    reverse_proxy 127.0.0.1:4000
+}
+
+:80 {
+    reverse_proxy 127.0.0.1:4000
+}

@@ -1,0 +1,17 @@
+# Exemplo de Unit systemd usada na VPS Ubuntu (`/etc/systemd/system/etheria-campus.service`)
+[Unit]
+Description=Etheria Campus Server
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=azureuser
+WorkingDirectory=/home/azureuser/etheria-campus
+ExecStart=/usr/bin/node /home/azureuser/etheria-campus/apps/server/dist/index.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+EnvironmentFile=/home/azureuser/etheria-campus/.env
+
+[Install]
+WantedBy=multi-user.target
