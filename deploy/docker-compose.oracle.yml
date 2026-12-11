@@ -1,0 +1,72 @@
+# @file deploy/docker-compose.oracle.yml
+# @module @etheria/infra
+# @description Stack isolada de produção para Oracle Cloud Always Free ARM64 (/srv/apps/mmorpg),
+#   em conformidade estrita com /srv/SERVER_RULES.md (limites RAM/CPU, rede privada DB e Caddy proxy_net).
+
+services:
+  mmorpg-db:
+    image: postgres:16-alpine
+    container_name: mmorpg-db
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 0.5
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-etheria}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD obrigatoria no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-etheria_campus}
+      TZ: America/Sao_Paulo
+    volumes:
+      - mmorpg_pgdata:/var/lib/postgresql/data
+    networks:
+      - mmorpg_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-etheria} -d ${POSTGRES_DB:-etheria_campus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  mmorpg-api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: etheria-campus-api:latest
+    container_name: mmorpg-api
+    restart: unless-stopped
+    user: "${APP_UID:-1001}:${APP_GID:-1001}"
+    mem_limit: 4g
+    cpus: 1.0
+    env_file:
+      - ../.env
+    environment:
+      NODE_ENV: production
+      PORT: ${PORT:-4000}
+      TZ: America/Sao_Paulo
+      HOME: /tmp
+    depends_on:
+      mmorpg-db:
+        condition: service_healthy
+    volumes:
+      - ../apps/server/cache:/app/apps/server/cache
+      - ../apps/server/public/assets/maps/uploaded:/app/apps/server/public/assets/maps/uploaded
+      - ../apps/server/public/play/assets/events/uploaded:/app/apps/server/public/play/assets/events/uploaded
+      - ../apps/server/public/play/assets/shop/uploaded:/app/apps/server/public/play/assets/shop/uploaded
+      - ../packages/database/snapshots:/app/packages/database/snapshots
+    networks:
+      - mmorpg_internal
+      - proxy_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4000/api/i18n/meta"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+networks:
+  mmorpg_internal:
+    driver: bridge
+    internal: true
+  proxy_net:
+    external: true
+
+volumes:
+  mmorpg_pgdata:

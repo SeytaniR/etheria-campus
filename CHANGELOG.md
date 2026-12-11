@@ -5,6 +5,17 @@ Qualquer IA trabalhando neste repositório **DEVE** incrementar a versão e regi
 
 ---
 
+## [v0.72.2] - 2026-12-11
+### Migração para VPS Oracle Cloud Always Free ARM64, Docker Isolado & Caddy `proxy_net`
+* **Containerização ARM64 (`Dockerfile`, `.dockerignore`, `deploy/docker-compose.oracle.yml`):**
+  * Adicionado `Dockerfile` multi-stage em `node:20-bookworm-slim` (`linux/arm64`) com OpenSSL, `npm ci`, geração do Prisma Client, compilação `@etheria/shared` + `@etheria/database` + `@etheria/server` e execução não-root (`1001:1001`) sobre os diretórios persistentes (`cache/`, `uploaded/`, `snapshots/`).
+  * Adicionado `deploy/docker-compose.oracle.yml` em estrita conformidade com `/srv/SERVER_RULES.md`: `mmorpg-db` (`postgres:16-alpine`, `2g` RAM / `0.5` CPU) isolado na rede `mmorpg_internal` (`internal: true`) sem portas publicadas no host; `mmorpg-api` (`4g` RAM / `1.0` CPU) conectado a `mmorpg_internal` + `proxy_net` sem portas no host; `restart: unless-stopped` e healthchecks em ambos.
+* **Automação de Deploy & Documentação (`scripts/deploy_vps.py`, `deploy/.env.example`, `deploy/Caddyfile.example`, `AGENTS.md`, `docs/HANDOFF.md`, `docs/VPS_ARCHIVE_AND_RESTORE.md`):**
+  * Atualizado `scripts/deploy_vps.py` para autenticar por chave SSH em `ubuntu@149.130.184.176`, salvar backups em `/srv/backups/mmorpg/deploy-*` (`lowcode.snapshot.json` + `pg_dump` do container `mmorpg-db`), reconstruir via Docker Compose e validar `HTTP 200` em `https://etheria.149.130.184.176.sslip.io` (`/admin`, `/play`, `/api/i18n/meta`).
+  * Atualizados templates sanitizados (sem credenciais) e documentação oficial da arquitetura Oracle Always Free.
+
+---
+
 ## [v0.72.1] - 2026-12-08
 ### Arquivamento Completo Pré-Desligamento da VPS, Mapas Customizados & Snapshot `v0.72`
 * **Persistência & Snapshot Low-Code (`packages/database/src/SnapshotManager.ts`, `packages/database/snapshots/lowcode.snapshot.json`):**

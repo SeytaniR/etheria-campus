@@ -8,9 +8,9 @@
 ---
 
 ## 📌 Status Atual do Projeto
-* **Versão Atual:** `v0.72.1`
-* **Última Atualização:** `2026-12-08`
-* **Fase Atual:** **Arquivamento Completo Pré-Desligamento da VPS (`v0.72.1`)** — Todo o código, os 4 mapas enviados via upload (`apps/server/public/assets/maps/uploaded/`), `lowcode.snapshot.json` atualizado com todas as 35 tabelas Low-Code (incluindo `gameEventTemplates` e `crystalShopOffers` em `SnapshotManager.ts`), templates sanitizados (`deploy/*.example`) e o guia completo de restauração (`docs/VPS_ARCHIVE_AND_RESTORE.md`) foram consolidados no GitHub. Backups completos privados (dumps SQL/binário de 43 tabelas com contas/personagens, `.env` de produção, cache `mcrework` de 180 MB e `git bundle`) preservados em `C:\Users\Dani\Backups\etheria-campus-vps-2026-12-08\`.
+* **Versão Atual:** `v0.72.2`
+* **Última Atualização:** `2026-12-11`
+* **Fase Atual:** **Implantação em Produção na VPS Oracle Cloud Always Free ARM64 (`v0.72.2`)** — Infraestrutura Docker multi-stage ARM64 (`Dockerfile`, `.dockerignore`, `deploy/docker-compose.oracle.yml`), script `scripts/deploy_vps.py` e documentação migrados para o servidor isolado em `/srv/apps/mmorpg` (`ubuntu@149.130.184.176`), com Caddy HTTPS em `https://etheria.149.130.184.176.sslip.io`, banco PostgreSQL restaurado (43 tabelas completas do backup `2026-12-08`) e cache offline `mcrework` restaurado sem perda de dados.
 * **Repositório Oficial:** `https://github.com/SeytaniR/etheria-campus`
 * **Fonte Bruta de Assets:** `https://github.com/SeytaniR/mcrework` (`https://seytanir.github.io/mcrework/`)
 
@@ -49,13 +49,13 @@
    * **Não-Regressão e Aditividade:** Proibido reescrever, simplificar ou desmanchar regras, tabelas ou telas feitas por outra IA. O desenvolvimento é cumulativo.
    * **Dados Sagrados:** Dados criados no banco e no snapshot pertencem ao projeto e nunca devem ser apagados.
    * **Saída Obrigatória:** Testar compilação (`npm run build:packages && npm --workspace=@etheria/server run build`), atualizar `CHANGELOG.md` e `docs/HANDOFF.md`, e dar `git commit` + `git push origin main`.
-11. **Ambiente de Produção 24/7 na VPS Azure (`40-65-63-193.sslip.io`):**
-   * Servidor oficial rodando permanentemente na nuvem Azure (Standard B2pts_v2 ARM64, Ubuntu 24.04).
-   * Caddy Web Server com SSL Let's Encrypt automático em `https://40-65-63-193.sslip.io` e HTTP em `http://40.65.63.193`.
-   * Serviço gerenciado pelo systemd: `systemctl status etheria-campus`.
-   * PostgreSQL 16 local na porta 5432 gerenciando os dados persistentes com snapshots sincronizados no Git.
+11. **Ambiente de Produção 24/7 na VPS Oracle Always Free ARM64 (`etheria.149.130.184.176.sslip.io`):**
+   * Servidor oficial rodando em Oracle Cloud Always Free (`servidor-arm`, `VM.Standard.A1.Flex` ARM64, Ubuntu 24.04.5 LTS, 2 OCPUs / 11 GiB RAM + 4 GB Swap).
+   * Stack Docker isolada em `/srv/apps/mmorpg/` via `deploy/docker-compose.oracle.yml`: containers `mmorpg-db` (`postgres:16-alpine`, rede privada `mmorpg_internal`, `2g` RAM / `0.5` CPU) e `mmorpg-api` (`node:20-bookworm-slim` ARM64, `4g` RAM / `1.0` CPU, sem portas no host).
+   * Caddy 2 (`/srv/infra/caddy/sites/mmorpg.caddy` via rede compartilhada `proxy_net`) com SSL Let's Encrypt automático em `https://etheria.149.130.184.176.sslip.io`.
+   * Backups automáticos e preventivos em `/srv/backups/mmorpg/`.
 12. **Git + VPS 100% Atualizada + Segurança por Backups (`AGENTS.md` Regra #9):**
-   * Sempre versionar no Git (`commit` + `push`) e atualizar imediatamente a VPS (`git pull`, `prisma db push` se houver mudança de schema, `build` e `systemctl restart etheria-campus`), preservando backup preventivo do snapshot/banco para rollback.
+   * Sempre versionar no Git (`commit` + `push`) e atualizar imediatamente a VPS rodando `python scripts/deploy_vps.py` (backup em `/srv/backups/mmorpg/deploy-*`, `git pull origin main`, `docker compose -f deploy/docker-compose.oracle.yml --env-file .env up -d --build`, `prisma db push --skip-generate` e validação `HTTP 200`).
 13. **Arquitetura Sagrada de Assets — Independência Total Pós-Salvamento (`AGENTS.md` Regra #10 Reforçada):**
     * O repositório `mcrework` é consultado **exclusivamente** no `/admin` para descoberta/listagem de **assets novos** ainda não salvos.
     * Ao salvar qualquer entidade no banco (Mapas, Classes, NPCs, Monstros, Pets, Montarias, Asas, Equipamentos, Itens, Lojas, Baús, Skills, Status/VFX, Ícones), o servidor baixa e instala imediatamente os arquivos no diretório local do projeto (`apps/server/cache/mcrework/`).

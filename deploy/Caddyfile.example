@@ -1,8 +1,6 @@
-# Exemplo de Caddyfile utilizado como proxy reverso HTTPS automático (`/etc/caddy/Caddyfile`)
-seu-dominio-ou-ip.sslip.io {
-    reverse_proxy 127.0.0.1:4000
-}
-
-:80 {
-    reverse_proxy 127.0.0.1:4000
+# Exemplo sanitizado de configuração Caddy em /srv/infra/caddy/sites/mmorpg.caddy
+# (Conecta o proxy Caddy na rede compartilhada proxy_net ao container mmorpg-api:4000)
+etheria.149.130.184.176.sslip.io {
+    encode zstd gzip
+    reverse_proxy mmorpg-api:4000
 }

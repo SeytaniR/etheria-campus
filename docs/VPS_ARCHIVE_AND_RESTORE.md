@@ -135,3 +135,15 @@ Se você quiser subir apenas com o que está no GitHub (sem o dump privado de co
    npm --workspace=@etheria/server run start
    ```
 4. O `SnapshotManager` importará automaticamente todas as **35 tabelas Low-Code** (mapas, itens, peixes, varas, iscas, monstros, quests, habilidades, eventos, layouts e traduções) a partir de `packages/database/snapshots/lowcode.snapshot.json`.
+
+---
+
+## 4. Migração para a Nova VPS Oracle Cloud Always Free ARM64 (`v0.72.2`)
+
+* **Servidor de Destino:** `ubuntu@149.130.184.176` (`servidor-arm`, `VM.Standard.A1.Flex` ARM64 `aarch64`, 2 OCPUs / 11 GiB RAM + 4 GB Swap / 145 GB disco).
+* **Pasta Isolada:** `/srv/apps/mmorpg` (backups em `/srv/backups/mmorpg/`), em conformidade estrita com `/srv/SERVER_RULES.md`.
+* **Stack Docker (`deploy/docker-compose.oracle.yml` + `Dockerfile` ARM64):**
+  * `mmorpg-db` (`postgres:16-alpine`, `2g` RAM / `0.5` CPU, rede privada `mmorpg_internal` `internal: true`, sem portas no host).
+  * `mmorpg-api` (`node:20-bookworm-slim` ARM64, `4g` RAM / `1.0` CPU, usuário não-root `1001:1001`, conectado a `mmorpg_internal` + `proxy_net`, sem portas no host).
+* **Publicação HTTPS:** `/srv/infra/caddy/sites/mmorpg.caddy` roteando `https://etheria.149.130.184.176.sslip.io` para `mmorpg-api:4000` via Caddy 2 (`proxy_net`).
+* **Restauração Integral:** Todas as 43 tabelas do `etheria_campus_full.dump` e o cache offline `mcrework_cache.tar.gz` (180 MB) foram restaurados diretamente do backup privado local antes da subida do container da API, e futuros deploys usam `python scripts/deploy_vps.py`.

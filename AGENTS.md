@@ -114,16 +114,17 @@ Quando mais de uma IA estiver atuando no projeto (em revezamento de turnos, inst
 * **8.2 Princípio da Aditividade e Não-Regressão:** É **terminantemente proibido** apagar, substituir por placeholders ("// TODO"), simplificar ou desmanchar regras, fórmulas, telas ou tabelas já implementadas por outra IA. O trabalho de uma IA soma ao da outra, nunca destrói.
 * **8.3 Preservação dos Dados Cadastrados:** Monstros, mapas, biomas, itens, pets e classes salvos no banco e no `lowcode.snapshot.json` pertencem ao usuário e ao projeto. Nenhuma IA pode resetar tabelas, apagar dados da outra ou alterar IDs existentes.
 * **8.4 Atualização Obrigatória do `docs/HANDOFF.md` e `CHANGELOG.md`:** Toda IA deve registrar com clareza os arquivos modificados, o que foi entregue e o status de compilação, para que a parceira saiba exatamente o ponto de continuidade.
-* **8.5 Single Source of Truth:** O repositório oficial no GitHub (`main`) e a VPS Azure (`40-65-63-193.sslip.io`) são os ambientes integrados. Mudanças na VPS devem ser feitas sincronizando via Git e executando compilação limpa.
+* **8.5 Single Source of Truth:** O repositório oficial no GitHub (`main`) e a VPS Oracle Always Free ARM64 (`https://etheria.149.130.184.176.sslip.io`) são os ambientes integrados. Mudanças na VPS devem ser feitas sincronizando via Git e executando compilação/deploy em Docker isolado.
 
 ### 9. Sincronização Obrigatória Git + VPS 100% Atualizada & Segurança por Backup/Rollback
-* **9.1 Nunca Deixar Alterações Fora do Git nem Desatualizadas na VPS:** Toda entrega validada (build + typecheck passando) DEVE encerrar com **`git commit` + `git push origin main`** seguido de **deploy imediato na VPS Azure** (`/home/azureuser/etheria-campus` em `40.65.63.193`).
+* **9.1 Nunca Deixar Alterações Fora do Git nem Desatualizadas na VPS:** Toda entrega validada (build + typecheck passando) DEVE encerrar com **`git commit` + `git push origin main`** seguido de **deploy imediato na VPS Oracle Always Free** (`/srv/apps/mmorpg` em `149.130.184.176`, usuário `ubuntu`), obedecendo estritamente `/srv/SERVER_RULES.md`.
 * **9.2 Rotina Segura de Atualização na VPS:**
-  1. Fazer backup preventivo do `packages/database/snapshots/lowcode.snapshot.json` na VPS antes do pull (preservando edições feitas ao vivo no `/admin`).
-  2. Executar `git pull origin main` sem descartar dados de produção.
-  3. Se o `schema.prisma` mudou, rodar `npx prisma db push --schema=packages/database/prisma/schema.prisma` (nunca usar `--force-reset` ou `--accept-data-loss`) e `npx prisma generate --schema=packages/database/prisma/schema.prisma`.
-  4. Rodar `npm run build:packages && npm --workspace=@etheria/server run build` e `sudo systemctl restart etheria-campus`, validando `HTTP 200` em `/admin` e `/play`.
-* **9.3 Rollback Garantido:** Graças aos commits atômicos no Git e aos backups preventivos de snapshot/PostgreSQL antes de alterações sensíveis, qualquer regressão em produção pode ser revertida rapidamente restaurando o snapshot/commit estável anterior. *(Nunca gravar senhas ou chaves SSH em texto claro no repositório).*
+  1. Fazer backup preventivo do `packages/database/snapshots/lowcode.snapshot.json` e `pg_dump` do container `mmorpg-db` em `/srv/backups/mmorpg/deploy-*` antes do pull (preservando edições feitas ao vivo no `/admin`).
+  2. Executar `git pull origin main` em `/srv/apps/mmorpg` sem descartar dados de produção.
+  3. Subir/reconstruir a stack isolada ARM64 via `docker compose -f deploy/docker-compose.oracle.yml --env-file .env up -d --build` (ou rodar `python scripts/deploy_vps.py`).
+  4. Se o `schema.prisma` mudou, rodar `docker exec mmorpg-api npx prisma db push --skip-generate --schema=packages/database/prisma/schema.prisma` (nunca usar `--force-reset` ou `--accept-data-loss`).
+  5. Validar `healthy` no container `mmorpg-api` e `HTTP 200` em `https://etheria.149.130.184.176.sslip.io/admin`, `/play` e `/api/i18n/meta`.
+* **9.3 Rollback Garantido:** Graças aos commits atômicos no Git e aos backups preventivos de snapshot/PostgreSQL antes de alterações sensíveis, qualquer regressão em produção pode ser revertida rapidamente restaurando o snapshot/commit estável anterior. *(Nunca gravar senhas, tokens ou chaves SSH em texto claro no repositório).*
 
 ---
 
